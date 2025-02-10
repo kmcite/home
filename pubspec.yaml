@@ -1,0 +1,38 @@
+name: home
+description: "A new Flutter project."
+
+# Prevent accidental publishing to pub.dev.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  installed_apps: ^1.5.2
+  cached_network_image: ^3.4.1
+  path_provider: ^2.1.5
+  file_picker: ^8.1.4
+  shared_preferences: ^2.3.3
+  flutter_app_manager: ^0.0.1
+  colornames: ^0.2.0
+  states_rebuilder: ^6.4.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 
+
+flutter:
+  uses-material-design: true
+
+  # Enable generation of localized Strings from arb files.
+  # generate: true
+
+  # assets:
+    # Add assets from the images directory to the application.
+    # - assets/images/
