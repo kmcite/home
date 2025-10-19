@@ -7,21 +7,23 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.4
-
+  sdk: ^3.9.2
 dependencies:
+  states_rebuilder: ^6.4.0
+  forui: ^0.16.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  installed_apps: ^1.5.2
+  installed_apps: ^2.0.0
   cached_network_image: ^3.4.1
   path_provider: ^2.1.5
-  file_picker: ^8.1.4
+  file_picker: 
   shared_preferences: ^2.3.3
   flutter_app_manager: ^0.0.1
   colornames: ^0.2.0
-  states_rebuilder: ^6.4.0
+  spark:
+    path: C://Users//Adn//CascadeProjects//spark
 dev_dependencies:
   flutter_test:
     sdk: flutter

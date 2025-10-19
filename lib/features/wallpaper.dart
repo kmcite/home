@@ -9,8 +9,9 @@ class WallpaperView extends UI {
   Widget build(BuildContext context) {
     return CachedNetworkImage(
       imageUrl: src,
-      progressIndicatorBuilder: (context, url, downloadProgress) =>
-          CircularProgressIndicator(value: downloadProgress.progress),
+      progressIndicatorBuilder: (context, url, downloadProgress) {
+        return CircularProgressIndicator(value: downloadProgress.progress);
+      },
       errorWidget: (context, url, error) => Icon(Icons.error),
       fit: BoxFit.cover,
       height: MediaQuery.sizeOf(context).height,

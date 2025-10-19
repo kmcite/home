@@ -1,16 +1,19 @@
+import 'dart:io';
+
 import 'package:home/main.dart';
 
 class AppIcon extends UI {
-  final String label;
+  final ApplicationModel app;
   final VoidCallback onTap;
   final bool isListTile;
 
   const AppIcon({
-    required this.label,
+    required this.app,
     required this.onTap,
     this.isListTile = false,
     super.key,
   });
+  Image get icon => Image.file(File(app.iconPath));
 
   @override
   Widget build(BuildContext context) {
@@ -19,11 +22,11 @@ class AppIcon extends UI {
 
   Widget _buildListTile() {
     return ListTile(
-      // leading: SizedBox.square(
-      //   dimension: 40,
-      //   child: icon,
-      // ),
-      title: Text(label),
+      leading: SizedBox.square(
+        dimension: 40,
+        child: icon,
+      ),
+      title: Text(app.name),
       onTap: onTap,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(2),
@@ -43,7 +46,7 @@ class AppIcon extends UI {
         ),
         onPressed: onTap,
         child: Text(
-          label,
+          app.name,
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
