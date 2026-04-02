@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:home/main.dart';
 
-class AppIcon extends UI {
+class AppIcon extends StatelessWidget {
   final ApplicationModel app;
   final VoidCallback onTap;
   final bool isListTile;

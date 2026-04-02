@@ -1,25 +1,20 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:home/business/apps.dart';
 import 'package:home/main.dart';
 
-class SearchFieldSpark extends Spark {
-  String search = '';
-  void onSearched(String value) {
-    search = value;
-    notifyListeners();
-  }
-}
-
-class SearchField extends Feature<SearchFieldSpark> {
+class SearchField extends StatelessWidget {
   const SearchField({super.key});
 
   @override
-  SearchFieldSpark create() => SearchFieldSpark();
+  Widget build(BuildContext context) {
 
-  @override
-  Widget build(BuildContext context, SearchFieldSpark spark) {
+    final appsState = context.watch<AppsCubit>().state;
+    final appsCubit = context.read<AppsCubit>();
     return Padding(
       padding: const EdgeInsets.all(8),
-      child: TextField(
-        onChanged: spark.onSearched,
+      child: TextFormField(
+        initialValue: appsState.search,
+        onChanged: appsCubit.search,
         decoration: InputDecoration(
           hintText: 'Search...',
           filled: true,

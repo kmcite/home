@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../main.dart';
 
-class WallpaperView extends UI {
+class WallpaperView extends StatelessWidget {
   const WallpaperView({super.key});
 
   @override

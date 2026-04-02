@@ -2,30 +2,39 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:developer';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_app_manager/flutter_app_manager.dart';
-import 'package:spark/spark.dart';
 
-import '../models/application_model.dart';
+import 'application_model.dart';
 
-abstract class AppsRepository extends TypedRepository<List<ApplicationModel>> {
-  AppsRepository() : super([]);
-  Future<List<ApplicationModel>> getInstalledApps();
+final appsRepository = () {
+  if (kDebugMode) {
+    return MockAppsRepository();
+  } else if (Platform.isAndroid) {
+    return AndroidAppsRepository();
+  } else {
+    return WindowsAppsRepository();
+  }
+}();
+
+abstract class AppsRepository {
+  Future<Iterable<ApplicationModel>> getInstalledApps();
   Future<void> launch(ApplicationModel appModel);
 }
 
 class AndroidAppsRepository extends AppsRepository {
-  static final _appsCache = <String, List<ApplicationModel>>{};
+  static final _appsCache = <String, Iterable<ApplicationModel>>{};
 
   @override
-  Future<List<ApplicationModel>> getInstalledApps() async {
+  Future<Iterable<ApplicationModel>> getInstalledApps() async {
     const cacheKey = 'apps';
     if (_appsCache.containsKey(cacheKey)) {
       return _appsCache[cacheKey]!;
     }
 
-    final apps = (await FlutterAppManager.getInstalledApps())
-        .map((json) => ApplicationModel.fromJson(json))
-        .toList();
+    final apps = (await FlutterAppManager.getInstalledApps()).map(
+      (json) => ApplicationModel.fromJson(json),
+    );
     _appsCache[cacheKey] = apps;
     return apps;
   }
@@ -34,14 +43,11 @@ class AndroidAppsRepository extends AppsRepository {
   Future<void> launch(ApplicationModel appModel) async {
     await FlutterAppManager.openApp(appModel.packageName);
   }
-
-  @override
-  Stream<List<ApplicationModel>> get stream => controller.stream;
 }
 
 class WindowsAppsRepository extends AppsRepository {
   @override
-  Future<List<ApplicationModel>> getInstalledApps() async {
+  Future<Iterable<ApplicationModel>> getInstalledApps() async {
     final result = await Process.run('powershell', [
       '-Command',
       '''
@@ -74,7 +80,7 @@ class WindowsAppsRepository extends AppsRepository {
 
 class MockAppsRepository extends AppsRepository {
   @override
-  Future<List<ApplicationModel>> getInstalledApps() async {
+  Future<Iterable<ApplicationModel>> getInstalledApps() async {
     return [
       ApplicationModel(
         name: 'Lena',

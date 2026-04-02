@@ -1,95 +1,92 @@
 export 'package:home/features/search/search_page.dart';
 export 'package:shared_preferences/shared_preferences.dart';
-export 'package:home/models/application_model.dart';
-export 'package:home/repositories/home_repository.dart';
+export 'package:home/api/application_model.dart';
 export 'package:colornames/colornames.dart';
 export 'package:flutter/material.dart';
-export 'package:spark/spark.dart';
 export 'package:home/features/apps/apps_page.dart';
 export 'package:home/features/home/home.dart';
-export 'package:home/repositories/apps_repository.dart';
-export 'package:home/repositories/settings_repository.dart';
+export 'package:home/api/apps_repository.dart';
+export 'package:home/business/settings.dart';
 export 'package:home/features/settings/settings_page.dart';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:forui/forui.dart';
+import 'package:home/business/apps.dart';
+import 'package:home/business/navigator_key.dart';
 
 import 'main.dart';
 
 void main() async {
-  runApp(HomeApplication());
+  runApp(
+    MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AppsRepository>(
+          create: (context) {
+            if (kDebugMode) {
+              return MockAppsRepository();
+            } else if (Platform.isAndroid) {
+              return AndroidAppsRepository();
+            } else {
+              return WindowsAppsRepository();
+            }
+          },
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (context) => AppsCubit(
+              context.read(),
+            )..loadApplications(),
+          ),
+        ],
+        child: HomeApplication(),
+      ),
+    ),
+  );
 }
 
-class HomeApplication extends Injector {
+class HomeApplication extends StatelessWidget {
   const HomeApplication({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return HomeApp();
-  }
+    return ListenableBuilder(
+      listenable: Listenable.merge([themeModeRM, colorRM]),
+      builder: (context, child) {
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData.light().copyWith(
+            inputDecorationTheme: InputDecorationTheme(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            colorScheme: ColorScheme.fromSwatch(primarySwatch: colorRM.value),
+          ),
 
-  @override
-  Future<void> init() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    await SharedPreferences.getInstance().then((prefs) {
-      putService(prefs);
-    });
-    putRepository(SettingsRepository());
-    putRepository<AppsRepository>(MockAppsRepository());
-  }
-}
-
-class HomeSpark extends Spark {
-  late SettingsRepository settingsRepository = of();
-  bool loading = false;
-
-  ThemeMode get themeMode => settingsRepository.themeMode;
-  MaterialColor get color => settingsRepository.color;
-}
-
-class HomeApp extends Feature<HomeSpark> {
-  const HomeApp({super.key});
-
-  @override
-  HomeSpark create() => HomeSpark();
-
-  @override
-  Widget build(BuildContext context, HomeSpark spark) {
-    return MaterialApp(
-      navigatorKey: navigator.key,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.light().copyWith(
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        colorScheme: ColorScheme.fromSwatch(
-          primarySwatch: spark.color,
-        ),
-      ),
-
-      builder: (context, child) => FTheme(
-        data: spark.themeMode == ThemeMode.dark
-            ? FThemes.blue.dark
-            : FThemes.blue.light,
-        child: child!,
-      ),
-      darkTheme: ThemeData.dark().copyWith(
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        colorScheme: ColorScheme.fromSwatch(
-          primarySwatch: spark.color,
-          brightness: Brightness.dark,
-        ),
-      ),
-      themeMode: spark.themeMode,
-      routes: {
-        HomeView.route: (context) => HomeView(),
-        AppsPage.route: (context) => AppsPage(),
-        SettingsPage.route: (context) => SettingsPage(),
-        SearchPage.route: (context) => SearchPage(),
+          builder: (context, child) => FTheme(
+            data: dark ? FThemes.blue.dark : FThemes.blue.light,
+            child: child!,
+          ),
+          darkTheme: ThemeData.dark().copyWith(
+            inputDecorationTheme: InputDecorationTheme(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            colorScheme: ColorScheme.fromSwatch(
+              primarySwatch: colorRM.value,
+              brightness: Brightness.dark,
+            ),
+          ),
+          themeMode: themeModeRM.value,
+          home: HomeScreen(),
+        );
       },
-      initialRoute: HomeView.route,
     );
   }
 }
-
-typedef UI = StatelessWidget;

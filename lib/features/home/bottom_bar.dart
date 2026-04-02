@@ -1,6 +1,7 @@
 import 'package:forui/widgets/button.dart';
 import 'package:home/features/home/edit_button.dart';
 import 'package:home/main.dart';
+import 'package:home/business/navigator_key.dart';
 
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key});
@@ -17,58 +18,18 @@ class BottomBar extends StatelessWidget {
           const SizedBox(width: 2),
           FButton.icon(
             child: Icon(Icons.apps, color: iconTheme.color),
-            onPress: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (_, animation, _) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: AppsPage(),
-                    );
-                  },
-                  transitionDuration: const Duration(milliseconds: 500),
-                ),
-              );
-            },
+            onPress: () => push(AppsPage()),
           ),
           const SizedBox(width: 2),
 
           FButton.icon(
             child: Icon(Icons.search, color: iconTheme.color),
-            onPress: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (_, animation, _) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SearchPage(),
-                    );
-                  },
-                  transitionDuration: const Duration(milliseconds: 500),
-                ),
-              );
-            },
+            onPress: () => push(SearchPage()),
           ),
           const SizedBox(width: 2),
           FButton.icon(
             child: Icon(Icons.settings, color: iconTheme.color),
-            onPress: () {
-              // Navigator.push(
-              //   context,
-              //   PageRouteBuilder(
-              //     pageBuilder: (_, animation, _) {
-              //       return FadeTransition(
-              //         opacity: animation,
-              //         child: SettingsPage(),
-              //       );
-              //     },
-              //     transitionDuration: const Duration(milliseconds: 500),
-              //   ),
-              // );
-              navigator.to(SettingsPage());
-            },
+            onPress: () => push(SettingsPage()),
           ),
           const Spacer(),
           EditButton(),

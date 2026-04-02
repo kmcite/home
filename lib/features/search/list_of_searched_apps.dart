@@ -1,27 +1,23 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:home/business/apps.dart';
 import 'package:home/main.dart';
 
-class ListOfSearchedAppsSpark extends Spark {
-  List<ApplicationModel> appsToShow = [];
-  void onApplicationLaunched(ApplicationModel app) {}
-}
-
-class ListOfSearchedApps extends Feature<ListOfSearchedAppsSpark> {
+class ListOfSearchedApps extends StatelessWidget {
   const ListOfSearchedApps({super.key});
 
   @override
-  ListOfSearchedAppsSpark create() => ListOfSearchedAppsSpark();
-
-  @override
-  Widget build(BuildContext context, ListOfSearchedAppsSpark spark) {
+  Widget build(BuildContext context) {
+    final AppsCubit appsCubit = context.read();
+    final AppsState appsState = context.watch<AppsCubit>().state;
     return ListView.builder(
       padding: const EdgeInsets.all(8),
-      itemCount: spark.appsToShow.length,
+      itemCount: appsState.apps.length,
       itemBuilder: (context, index) {
-        final app = spark.appsToShow.elementAt(index);
+        final app = appsState.apps.elementAt(index);
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: ElevatedButton(
-            onPressed: () => spark.onApplicationLaunched(app),
+            onPressed: () => appsCubit.launchApplication(app),
             child: Text(app.name),
           ),
         );
