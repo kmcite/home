@@ -1,8 +1,11 @@
 #include "flutter_window.h"
 
+#include <memory>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "launcher_api.g.h"
+#include "launcher_api_host.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -25,6 +28,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  static auto launcher_api_host = std::make_unique<LauncherApiHost>();
+  home_launcher_pigeon::LauncherApi::SetUp(
+      flutter_controller_->engine()->messenger(), launcher_api_host.get());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

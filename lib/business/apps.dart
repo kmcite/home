@@ -1,107 +1,162 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:home/main.dart';
+import 'package:home/api/application_model.dart';
+import 'package:home/api/apps_repository.dart';
+import 'package:home/business/launcher_identity.dart';
+import 'package:home/business/pinned_apps_store.dart';
 
 class AppsState extends Equatable {
-  final Iterable<ApplicationModel> apps;
-
+  final List<ApplicationModel> installed;
+  final List<String> pinnedPackageNames;
   final bool loading;
   final String search;
+  final bool isDefaultHome;
+  final Set<String> runningAppIds;
+  final bool runningAppsAccessGranted;
+
   const AppsState({
-    required this.apps,
+    required this.installed,
+    required this.pinnedPackageNames,
     required this.loading,
     required this.search,
+    required this.isDefaultHome,
+    required this.runningAppIds,
+    required this.runningAppsAccessGranted,
   });
 
-  Iterable<ApplicationModel> get searchedApps {
-    return search.isEmpty
-        ? apps
-        : apps.where(
-            (app) => app.name.toUpperCase().contains(search.toUpperCase()),
-          );
+  List<ApplicationModel> get pinnedApps {
+    final byPackage = {for (final app in installed) app.packageName: app};
+    return [
+      for (final pkg in pinnedPackageNames)
+        if (byPackage.containsKey(pkg)) byPackage[pkg]!,
+    ];
   }
 
-  bool get noAppsFound => !apps.any(
-    (app) => app.name.toUpperCase().contains(search.toUpperCase()),
-  );
+  List<ApplicationModel> get installedExcludingLauncher => installed
+      .where((app) => !isLauncherApp(app.packageName))
+      .toList();
+
+  List<ApplicationModel> get filteredInstalled {
+    final source = installedExcludingLauncher;
+    if (search.isEmpty) return source;
+    final query = search.toUpperCase();
+    return source
+        .where((app) => app.name.toUpperCase().contains(query))
+        .toList();
+  }
+
+  bool get noAppsFound => search.isNotEmpty && filteredInstalled.isEmpty;
+
+  bool isPinned(ApplicationModel app) =>
+      pinnedPackageNames.contains(app.packageName);
+
+  bool isRunning(ApplicationModel app) =>
+      runningAppIds.contains(app.packageName);
 
   AppsState copyWith({
-    List<ApplicationModel>? apps,
+    List<ApplicationModel>? installed,
+    List<String>? pinnedPackageNames,
     bool? loading,
     String? search,
+    bool? isDefaultHome,
+    Set<String>? runningAppIds,
+    bool? runningAppsAccessGranted,
   }) {
     return AppsState(
-      apps: apps ?? this.apps,
+      installed: installed ?? this.installed,
+      pinnedPackageNames: pinnedPackageNames ?? this.pinnedPackageNames,
       loading: loading ?? this.loading,
       search: search ?? this.search,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'apps': apps.map((x) => x.toJson()).toList(),
-      'loading': loading,
-      'search': search,
-    };
-  }
-
-  factory AppsState.fromJson(Map<String, dynamic> json) {
-    return AppsState(
-      apps: List<ApplicationModel>.from(
-        json['apps']?.map((x) => ApplicationModel.fromJson(x)),
-      ),
-      loading: json['loading'],
-      search: json['search'],
+      isDefaultHome: isDefaultHome ?? this.isDefaultHome,
+      runningAppIds: runningAppIds ?? this.runningAppIds,
+      runningAppsAccessGranted:
+          runningAppsAccessGranted ?? this.runningAppsAccessGranted,
     );
   }
 
   @override
-  String toString() =>
-      '''AppsState(apps: $apps, loading: $loading, search: $search)''';
-
-  @override
-  List<Object?> get props => [apps, loading, search];
+  List<Object?> get props => [
+        installed,
+        pinnedPackageNames,
+        loading,
+        search,
+        isDefaultHome,
+        runningAppIds,
+        runningAppsAccessGranted,
+      ];
 }
 
 class AppsCubit extends Cubit<AppsState> {
-  final AppsRepository appsRepository;
   AppsCubit(this.appsRepository)
-    : super(
-        AppsState(
-          apps: [],
-          loading: false,
-          search: '',
-        ),
-      );
-  bool contains(ApplicationModel app) {
-    return state.apps.contains(app);
-  }
+      : super(
+          const AppsState(
+            installed: [],
+            pinnedPackageNames: [],
+            loading: false,
+            search: '',
+            isDefaultHome: false,
+            runningAppIds: {},
+            runningAppsAccessGranted: true,
+          ),
+        );
 
-  void addApplication(ApplicationModel app) {}
-  Future<void> loadApplications() async {
-    emit(state.copyWith(loading: true));
-    final apps = await appsRepository.getInstalledApps();
-    emit(state.copyWith(apps: apps.toList(), loading: false));
-  }
+  final AppsRepository appsRepository;
 
-  Future<void> removeApplication(ApplicationModel app) async {
+  Future<void> bootstrap() async {
     emit(state.copyWith(loading: true));
-    final apps = await appsRepository.getInstalledApps();
+    final pinned = await loadPinnedPackageNames();
+    final installed = await appsRepository.getInstalledApps();
+    final isHome = await appsRepository.isDefaultHome();
     emit(
       state.copyWith(
-        apps: apps
-            .where((inApp) => inApp.packageName != app.packageName)
-            .toList(),
+        installed: installed,
+        pinnedPackageNames: pinned,
         loading: false,
+        isDefaultHome: isHome,
       ),
     );
+    await refreshRunningApps();
+  }
+
+  Future<void> refreshRunningApps() async {
+    final access = await appsRepository.hasRunningAppsAccess();
+    final running = await appsRepository.getRunningAppIds();
+    emit(
+      state.copyWith(
+        runningAppIds: running.toSet(),
+        runningAppsAccessGranted: access,
+      ),
+    );
+  }
+
+  Future<void> openRunningAppsAccessSettings() async {
+    await appsRepository.openRunningAppsAccessSettings();
+    await refreshRunningApps();
+  }
+
+  Future<void> openDefaultHomeSettings() async {
+    await appsRepository.openDefaultHomeSettings();
+    final isHome = await appsRepository.isDefaultHome();
+    emit(state.copyWith(isDefaultHome: isHome));
+  }
+
+  Future<void> togglePin(ApplicationModel app) async {
+    final packages = List<String>.from(state.pinnedPackageNames);
+    if (packages.contains(app.packageName)) {
+      packages.remove(app.packageName);
+    } else {
+      packages.add(app.packageName);
+    }
+    await savePinnedPackageNames(packages);
+    emit(state.copyWith(pinnedPackageNames: packages));
   }
 
   Future<void> launchApplication(ApplicationModel app) async {
     await appsRepository.launch(app);
+    await refreshRunningApps();
   }
 
-  void search(String search) {
-    emit(state.copyWith(search: search));
+  void search(String value) {
+    emit(state.copyWith(search: value));
   }
 }

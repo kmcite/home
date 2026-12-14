@@ -1,5 +1,5 @@
 name: home
-description: "A new Flutter project."
+description: "Android default-home launcher with Windows UI harness (Pigeon)."
 
 # Prevent accidental publishing to pub.dev.
 publish_to: 'none'
@@ -9,26 +9,22 @@ version: 1.0.0+1
 environment:
   sdk: ^3.9.2
 dependencies:
-  forui: ^0.16.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  installed_apps: ^2.0.0
-  cached_network_image: ^3.4.1
   path_provider: ^2.1.5
   file_picker: 
-  shared_preferences: ^2.3.3
-  flutter_app_manager: ^0.0.1
+  shared_database:
+    path: ../../next_generation/shared_database
   colornames: ^0.2.0
   flutter_bloc: ^9.1.1
   equatable: ^2.0.8
-  # spark:
-  #   path: C://Users//Adn//CascadeProjects//spark
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: 
+  pigeon: ^30.0.4
 
 flutter:
   uses-material-design: true
